@@ -1,3 +1,26 @@
+# Python
 __pycache__/
+*.py[cod]
 .venv/
-*.pyc
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets / local config
+.env
+.env.*
+
+# macOS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime output (camera frames, logs, recordings)
+frames/
+logs/
+*.log
+*.mp4
+*.jpg
+*.png
