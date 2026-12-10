@@ -23,12 +23,16 @@ TELLO_ADDR = ("192.168.10.1", 8889)
 
 def send(sock, msg, timeout=5.0):
     sock.settimeout(timeout)
-    sock.sendto(msg.encode(), TELLO_ADDR)
     try:
+        sock.sendto(msg.encode(), TELLO_ADDR)
         data, _ = sock.recvfrom(1024)
         return data.decode(errors="replace").strip()
     except socket.timeout:
         return None
+    except OSError as e:
+        sys.exit(f"Cannot reach the Tello at {TELLO_ADDR[0]} ({e}).\n"
+                 "1. Join your Mac to the TELLO-XXXXXX Wi-Fi (check the Wi-Fi menu right before running).\n"
+                 "2. System Settings > Privacy & Security > Local Network: allow your terminal app, then restart it.")
 
 
 def main():
