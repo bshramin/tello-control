@@ -2,7 +2,7 @@
 
 You're flying a real DJI Tello drone (regular Tello, indoors) through the `tello` MCP server in this project. `tello-dry` is a fake drone: use it only if I ask for a dry run.
 
-Tools: takeoff, land, move(direction, cm), rotate(degrees), get_state, get_frame.
+Tools: takeoff, land, move(direction, cm), rotate(degrees), spin_props, stop_props, get_state, get_frame.
 
 Rules:
 - Before the first takeoff, call get_state once to confirm the connection and battery. If it says "not on the Tello's Wi-Fi", tell me to join the drone's network.

@@ -8,7 +8,7 @@ tello_control.py connects: they stop it to take over the drone's ports, and
 keep the grounded drone awake themselves with the same limits.
 
     python keep_awake.py                          # 30 min max, Ctrl-C to stop
-    python keep_awake.py --minutes 60 --max-temp 85
+    python keep_awake.py --minutes 60 --max-temp 90
 """
 import argparse
 import signal
@@ -26,7 +26,7 @@ ap.add_argument("--minutes", type=float, default=30,
                 help="stop after this long (default 30)")
 ap.add_argument("--max-temp", type=int, default=AWAKE_MAX_TEMP_C,
                 help="stop when the drone's hottest sensor reaches this, "
-                     "deg C (default 85)")
+                     "deg C (default 90)")
 args = ap.parse_args()
 
 

@@ -23,8 +23,9 @@ from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from tello_control import (MAX_HEIGHT_CM, MAX_MOVE_CM, MAX_RADIUS_CM,
-                           MAX_ROTATE_DEG, MAX_STEPS, MIN_BATTERY_TAKEOFF,
-                           MIN_MOVE_CM, MIN_NUDGE_CM, WATCHDOG_SECONDS,
+                           MAX_ROTATE_DEG, MAX_SPIN_SECONDS, MAX_STEPS,
+                           MIN_BATTERY_TAKEOFF, MIN_MOVE_CM, MIN_NUDGE_CM,
+                           WATCHDOG_SECONDS,
                            SafeTello, SafetyError)
 
 log = logging.getLogger("tello.mcp")
@@ -108,6 +109,22 @@ def rotate(degrees: int) -> dict:
     return _drone().rotate(degrees)
 
 
+@mcp.tool(description=(
+    f"Spin the propellers on the ground without taking off. They keep spinning "
+    f"until stop_props (or land), for at most {MAX_SPIN_SECONDS} s. Refused "
+    f"while flying. Returns the drone state."))
+@_tool_errors
+def spin_props() -> dict:
+    return _drone().spin_props()
+
+
+@mcp.tool()
+@_tool_errors
+def stop_props() -> dict:
+    """Stop propellers started with spin_props. Returns the drone state."""
+    return _drone().stop_props()
+
+
 @mcp.tool()
 @_tool_errors
 def get_state() -> dict:
@@ -116,7 +133,8 @@ def get_state() -> dict:
     the IMU; position (x forward / y right of the takeoff point, cm) and
     heading relative to takeoff; steps used; keep_awake, on the ground: "on"
     while the server keeps the drone from powering itself off, or why it
-    stopped (too hot, or no answer)."""
+    stopped (too hot, or no answer); props, "spinning" or why spin_props
+    stopped."""
     return _drone().state()
 
 

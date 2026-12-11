@@ -50,8 +50,9 @@ With a drone: power it on, join its `TELLO-XXXXXX` Wi-Fi, then:
 ```
 
 ## Connect your model
-The MCP server exposes six tools: `takeoff`, `land`, `move(direction, cm)`,
-`rotate(degrees)`, `get_state` and `get_frame` (a camera JPEG). It also sends
+The MCP server exposes eight tools: `takeoff`, `land`, `move(direction, cm)`,
+`rotate(degrees)`, `spin_props` / `stop_props` (idle the propellers on the
+ground, 2 minutes at most), `get_state` and `get_frame` (a camera JPEG). It also sends
 instructions that tell the model how to fly: one step at a time, and short pilot-style
 callouts ("Wheels up.", "Roger.").
 
@@ -219,7 +220,7 @@ python keep_awake.py                        # stop a grounded drone from switchi
   pulse. Calibrate once with `--calibrate-nudge`, then set `NUDGE_CM_PER_S` as it prints.
 - **Keep awake:** the Tello powers off after a few idle minutes. While connected and on the
   ground, the server sends `battery?` every 15 s. Run `keep_awake.py` when nothing else is
-  connected. Both stop at 85 °C so the drone can cool, and a connecting controller takes over
+  connected. Both stop at 90 °C so the drone can cool, and a connecting controller takes over
   from `keep_awake.py`.
 
 ## Troubleshooting

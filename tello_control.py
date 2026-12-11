@@ -44,8 +44,11 @@ MAX_ROTATE_DEG = 180
 MAX_HOVER_SECONDS = 10    # hover-only demo length cap
 KEEPALIVE_SECONDS = 5     # Tello firmware self-lands after 15 s without a command
 AWAKE_QUERY_SECONDS = 15  # on the ground, query this often so the Tello stays on
-AWAKE_MAX_TEMP_C = 85     # ...until its hottest sensor reaches this; then let it sleep
+AWAKE_MAX_TEMP_C = 90     # ...until its hottest sensor reaches this; then let it sleep
 AWAKE_GIVE_UP_SECONDS = 60  # ...or until it hasn't answered for this long
+MAX_SPIN_SECONDS = 120    # props idling on the ground stop by themselves after this
+SPIN_START_SECONDS = 1.0  # how long to hold the motor-start stick combo
+SPIN_LIFT_CM = 25         # downward ToF above this while spinning = it lifted
 TOF_INVALID_CM = 6000     # Tello reports 6553 when the downward ToF has no reading
 TELLO_IP = "192.168.10.1"
 
@@ -179,6 +182,9 @@ class SafeTello:
         self._last_awake_query = time.time()
         self._last_awake_answer = time.time()
         self.awake_stopped = None  # why grounded keep-awake stopped, if it has
+        self.props = None          # "spinning" or why they stopped
+        self._spin_thread = None
+        self._spin_stop = threading.Event()
         self._lock = threading.RLock()
         self._stop = threading.Event()
         try:
@@ -303,6 +309,7 @@ class SafeTello:
                 "x_cm": round(self.x), "y_cm": round(self.y),
                 "heading_deg": round(self.heading) % 360,
                 "steps_used": self.steps, "steps_max": MAX_STEPS,
+                "props": self.props,
                 # Grounded only: are we stopping the drone from powering off?
                 "keep_awake": (None if self.dry_run or self.flying else
                                f"stopped: {self.awake_stopped}"
@@ -310,6 +317,7 @@ class SafeTello:
             }
 
     def takeoff(self):
+        self.stop_props()
         with self._lock:
             self._need_not_locked_out()
             if self.flying:
@@ -335,6 +343,7 @@ class SafeTello:
             return self.state()
 
     def land(self):
+        self.stop_props()
         with self._lock:
             self.last_cmd = time.time()
             if self.flying:
@@ -437,6 +446,78 @@ class SafeTello:
                 self.drone.rotate_counter_clockwise(-degrees)
             self.heading += degrees
             return self.state()
+
+    def spin_props(self):
+        """Idle the propellers on the ground until stop_props(). The regular
+        Tello has no command for this, so it holds the stick combo that arms
+        the motors (both sticks down and inward)."""
+        with self._lock:
+            self._need_not_locked_out()
+            if self.flying:
+                raise SafetyError("already flying; props are only spun on the ground")
+            if self._spin_thread and self._spin_thread.is_alive():
+                raise SafetyError("props are already spinning")
+            if self.battery() < LOW_BATTERY_LAND:
+                raise SafetyError(f"battery below {LOW_BATTERY_LAND}%")
+            if not self.dry_run:
+                hot = self.drone.get_highest_temperature()
+                if hot >= AWAKE_MAX_TEMP_C:
+                    raise SafetyError(f"drone is {hot} C (limit {AWAKE_MAX_TEMP_C}); "
+                                      "power it off to cool down")
+            self._touch()
+            self.props = "spinning"
+            self._spin_stop.clear()
+            self._spin_thread = threading.Thread(target=self._spin, daemon=True)
+            self._spin_thread.start()
+            return self.state()
+
+    def stop_props(self):
+        """Stop propellers started by spin_props(); does nothing otherwise."""
+        thread = self._spin_thread
+        if thread:
+            self._spin_stop.set()
+            thread.join()
+        return self.state()
+
+    def _spin(self):
+        """Runs until told to stop or a limit trips. Never takes self._lock, so
+        stop_props() can wait for it from anywhere."""
+        start = time.time()
+        reason, lifted = "asked to stop", False
+        try:
+            while not self._spin_stop.is_set():
+                elapsed = time.time() - start
+                if self.locked_out:
+                    reason = self.locked_out
+                elif SPIN_LIFT_CM < self.drone.get_distance_tof() < TOF_INVALID_CM:
+                    reason, lifted = "drone lifted off the ground, landed it", True
+                elif elapsed > MAX_SPIN_SECONDS:
+                    reason = f"{MAX_SPIN_SECONDS} s limit"
+                elif self.battery() < LOW_BATTERY_LAND:
+                    reason = f"battery below {LOW_BATTERY_LAND}%"
+                elif (not self.dry_run
+                      and self.drone.get_highest_temperature() >= AWAKE_MAX_TEMP_C):
+                    reason = f"drone reached {AWAKE_MAX_TEMP_C} C"
+                elif elapsed < SPIN_START_SECONDS:
+                    self.drone.send_rc_control(-100, -100, -100, 100)
+                else:  # throttle held down, so it stays on the ground
+                    self.drone.send_rc_control(0, 0, -100, 0)
+                if reason != "asked to stop":
+                    break
+                self._spin_stop.wait(0.05)
+        except Exception as e:
+            log.exception("prop spin failed")
+            reason = f"error: {e}"
+        finally:
+            self.drone.send_rc_control(0, 0, 0, 0)
+            if lifted:  # land rather than drop it
+                self.drone.send_command_without_return("land")
+            else:
+                for _ in range(3):  # repeated in case a UDP packet is lost
+                    self.drone.emergency()  # on the ground: just stops motors
+                    time.sleep(0.05)
+            self.props = f"stopped: {reason}"
+            log.info("props %s", self.props)
 
     def get_frame(self):
         """Latest camera frame as a JPEG (bytes)."""
