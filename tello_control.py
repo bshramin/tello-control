@@ -279,7 +279,7 @@ class SafeTello:
                 self.x, self.y = nx, ny
             return self.state()
 
-    def _nudge(self, direction, cm, seconds=None):
+    def _nudge(self, direction, cm):
         """Move under MIN_MOVE_CM, which the SDK's move commands reject: a slow
         rc velocity pulse, then stop. Open-loop, so accuracy depends on
         NUDGE_CM_PER_S being calibrated (see --calibrate-nudge). Caller holds
@@ -287,12 +287,9 @@ class SafeTello:
         sx, sy, sz = {"right": (1, 0, 0), "left": (-1, 0, 0),
                       "forward": (0, 1, 0), "back": (0, -1, 0),
                       "up": (0, 0, 1), "down": (0, 0, -1)}[direction]
-        if seconds is None:
-            seconds = cm / NUDGE_CM_PER_S
-        seconds = min(seconds, NUDGE_MAX_SECONDS)
+        seconds = min(cm / NUDGE_CM_PER_S, NUDGE_MAX_SECONDS)
         v = NUDGE_RC
-        log.info("nudge %s %s(%.2f s at rc %d)", direction,
-                 f"~{cm} cm " if cm else "", seconds, v)
+        log.info("nudge %s ~%s cm (%.2f s at rc %d)", direction, cm, seconds, v)
         end = time.time() + seconds
         try:
             # Stream it like a held stick; stop at once if the kill switch fires.
@@ -380,22 +377,21 @@ def hover_demo(t, seconds):
     print(t.land())
 
 
-def calibrate_nudge(t):
-    """Fly one fixed-length nudge pulse so you can measure NUDGE_CM_PER_S."""
+def calibrate_nudge(t, cm):
+    """Fly one real nudge of `cm` so you can measure NUDGE_CM_PER_S at the
+    size nudges are actually used (short pulses are mostly accel/braking)."""
+    if not MIN_NUDGE_CM <= cm < MIN_MOVE_CM:
+        raise SafetyError(f"calibrate with {MIN_NUDGE_CM}-{MIN_MOVE_CM - 1} cm")
+    seconds = min(NUDGE_MAX_SECONDS, cm / NUDGE_CM_PER_S)
     print(t.takeoff())
     print("Hovering 6 s: note the drone's position over the floor.")
     time.sleep(6)
-    with t._lock:
-        t._need_not_locked_out()
-        t._need_motion()
-        t._need_flying()
-        t._touch()
-        t._nudge("forward", None, seconds=NUDGE_MAX_SECONDS)
-    print(f"Pulsed forward {NUDGE_MAX_SECONDS} s at rc {NUDGE_RC}. "
+    t.move("forward", cm)  # same path and checks as any nudge
+    print(f"Asked for {cm} cm: pulsed forward {seconds:.2f} s at rc {NUDGE_RC}. "
           "Note the new position; landing in 6 s.")
     time.sleep(6)
     print(t.land())
-    print(f"Set NUDGE_CM_PER_S = <distance moved in cm> / {NUDGE_MAX_SECONDS}")
+    print(f"Set NUDGE_CM_PER_S = <distance moved in cm> / {seconds:.2f}")
 
 
 if __name__ == "__main__":
@@ -405,9 +401,10 @@ if __name__ == "__main__":
                     metavar="SECONDS",
                     help=f"take off, hover SECONDS (default 5, max "
                          f"{MAX_HOVER_SECONDS}), land; move/rotate disabled")
-    ap.add_argument("--calibrate-nudge", action="store_true",
-                    help="take off, fly one timed nudge forward, land; "
-                         "measure the distance to set NUDGE_CM_PER_S")
+    ap.add_argument("--calibrate-nudge", nargs="?", const=10, type=int,
+                    metavar="CM",
+                    help="take off, nudge forward CM (default 10, under 20), "
+                         "land; measure the distance to set NUDGE_CM_PER_S")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     hover = args.hover_only is not None
@@ -417,8 +414,8 @@ if __name__ == "__main__":
     try:
         if hover:
             hover_demo(tello, max(1.0, min(MAX_HOVER_SECONDS, args.hover_only)))
-        elif args.calibrate_nudge:
-            calibrate_nudge(tello)
+        elif args.calibrate_nudge is not None:
+            calibrate_nudge(tello, args.calibrate_nudge)
         else:
             demo(tello)
     except KeyboardInterrupt:

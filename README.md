@@ -18,9 +18,10 @@ Limits (move size, altitude, radius, steps, battery, watchdog) are constants at 
 Moves under 20 cm (the SDK's minimum) are flown as a slow, timed velocity pulse ("nudge").
 They are approximate, and `NUDGE_CM_PER_S` starts as a guess. Calibrate it once:
 
-    python tello_control.py --calibrate-nudge   # takes off, pulses forward 1.5 s, lands
+    python tello_control.py --calibrate-nudge   # takes off, nudges forward 10 cm, lands
 
-Measure how far it moved and set `NUDGE_CM_PER_S = distance_cm / 1.5`.
+Measure how far it moved and set `NUDGE_CM_PER_S` as the script prints (distance / pulse seconds).
+Use `--calibrate-nudge 5` etc. to calibrate at another size; average a few runs.
 
 ## Join home Wi-Fi (Tello EDU only)
     python set_wifi.py "YourSSID"   # while on the TELLO-XXXXXX network
