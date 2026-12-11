@@ -30,6 +30,7 @@ WATCHDOG_SECONDS = 30     # land if no command arrives for this long
 MAX_ROTATE_DEG = 180
 MAX_HOVER_SECONDS = 10    # hover-only demo length cap
 KEEPALIVE_SECONDS = 5     # Tello firmware self-lands after 15 s without a command
+TOF_INVALID_CM = 6000     # Tello reports 6553 when the downward ToF has no reading
 
 
 class SafetyError(Exception):
@@ -41,10 +42,15 @@ class FakeTello:
 
     def __init__(self):
         self.height = 0
+        self.yaw = 0
 
     def connect(self): log.info("[dry] connect")
     def get_battery(self): return 100
     def get_height(self): return self.height
+    def get_distance_tof(self): return max(10, self.height)  # floor reads ~10
+    def get_pitch(self): return 0
+    def get_roll(self): return 0
+    def get_yaw(self): return self.yaw
     def takeoff(self): self.height = 80; log.info("[dry] takeoff")
     def land(self): self.height = 0; log.info("[dry] land")
     def emergency(self): log.info("[dry] EMERGENCY")
@@ -66,8 +72,13 @@ class FakeTello:
         return types.SimpleNamespace(frame=np.asarray(img))
 
     def move(self, direction, cm): log.info("[dry] move %s %s", direction, cm)
-    def rotate_clockwise(self, d): log.info("[dry] cw %s", d)
-    def rotate_counter_clockwise(self, d): log.info("[dry] ccw %s", d)
+    def rotate_clockwise(self, d):
+        log.info("[dry] cw %s", d)
+        self.yaw = (self.yaw + d + 180) % 360 - 180
+
+    def rotate_counter_clockwise(self, d):
+        log.info("[dry] ccw %s", d)
+        self.yaw = (self.yaw - d + 180) % 360 - 180
 
 
 class SafeTello:
@@ -157,10 +168,17 @@ class SafeTello:
 
     def state(self):
         with self._lock:
+            tof = self.drone.get_distance_tof()
             return {
                 "flying": self.flying,
                 "battery": self.battery(),
                 "height_cm": self.drone.get_height(),
+                # Downward distance sensor: gap to whatever is directly below
+                # (floor, table...). ~10 on the ground; None when out of range.
+                "tof_cm": tof if 0 < tof < TOF_INVALID_CM else None,
+                "pitch_deg": self.drone.get_pitch(),
+                "roll_deg": self.drone.get_roll(),
+                "yaw_deg": self.drone.get_yaw(),  # IMU yaw since power-on
                 "x_cm": round(self.x), "y_cm": round(self.y),
                 "heading_deg": round(self.heading) % 360,
                 "steps_used": self.steps, "steps_max": MAX_STEPS,

@@ -102,8 +102,10 @@ def rotate(degrees: int) -> dict:
 @mcp.tool()
 @_tool_errors
 def get_state() -> dict:
-    """Battery, height, position (x forward / y right of the takeoff point, cm),
-    heading, and steps used."""
+    """Battery; height since takeoff; tof_cm, the downward sensor's distance to
+    whatever is directly below (null when out of range); pitch/roll/yaw from
+    the IMU; position (x forward / y right of the takeoff point, cm) and
+    heading relative to takeoff; steps used."""
     return _drone().state()
 
 
