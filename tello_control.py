@@ -61,13 +61,9 @@ def check_tello_network(ip=TELLO_IP):
             raise ConnectionError(
                 f"not on the Tello's Wi-Fi: traffic to {ip} would leave via "
                 f"{local}. Join the drone's TELLO-... network first.")
-        try:
-            s.send(b"command")  # harmless; djitellopy sends it next anyway
-        except OSError as e:
-            raise ConnectionError(
-                f"on the Tello's Wi-Fi ({local}) but sending to {ip} failed: "
-                f"{e}. On macOS, enable Python under System Settings > "
-                f"Privacy & Security > Local Network.") from e
+        # Send nothing from here: the Tello sends every reply to the port its
+        # first command after power-on came from. This socket's port closes
+        # on return, so the controller on 8889 would never hear back.
         return local
     finally:
         s.close()
@@ -141,7 +137,13 @@ class SafeTello:
         self._last_keepalive = 0.0
         self._lock = threading.RLock()
         self._stop = threading.Event()
-        self.drone.connect()
+        try:
+            self.drone.connect()
+        except OSError as e:
+            raise ConnectionError(
+                f"on the Tello's Wi-Fi but sending to {TELLO_IP} failed: {e}. "
+                "On macOS, enable Python under System Settings > Privacy & "
+                "Security > Local Network.") from e
         log.info("connected, battery %s%%", self.drone.get_battery())
         threading.Thread(target=self._watchdog, daemon=True).start()
 

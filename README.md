@@ -54,3 +54,6 @@ restarted) and also sends the command straight to the drone in case the server i
 ## macOS notes
 - Homebrew Python runs as `Python.app`: enable **Python** under Privacy & Security → Local Network,
   or every socket fails with "No route to host".
+- The Tello sends every reply to the port its first command after power-on came from. If
+  something else sends first from a throwaway port (a test script, `nc`), replies vanish while
+  ping and the 8890 state stream still work: power-cycle the drone and connect again.
