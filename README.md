@@ -18,7 +18,8 @@ internet needed.
 
 > [!WARNING]
 > This flies a real aircraft. Fly indoors in an open space, away from people and pets,
-> with a kill switch ready (see [Safety](#safety)). You are responsible for what it does.
+> with a kill switch ready (see [Safety](#safety)). Use it at your own risk: see the
+> [disclaimer](#disclaimer).
 
 ## Contents
 - [Quick start](#quick-start)
@@ -29,6 +30,7 @@ internet needed.
 - [Other tools](#other-tools)
 - [Troubleshooting](#troubleshooting)
 - [Project layout](#project-layout)
+- [Disclaimer](#disclaimer) · [License](#license)
 
 ## Quick start
 Needs Python 3.10+ (tested on 3.13). The drone parts work on any OS; the local pilot
@@ -245,3 +247,21 @@ gemma/             the local pilot: pilot.py, voice.py, dashboard.py, eval.py,
                    make_data.py, train.py, results/ (eval runs)
 docs/              screenshots (regenerate with docs/screenshots.py)
 ```
+
+## Disclaimer
+This is a hobby project, provided as is, with no warranty of any kind. It controls a
+physical aircraft, guided by AI models that can misunderstand you or act unpredictably.
+Its safety limits reduce risk but don't remove it: they can fail, and so can the drone,
+its battery, its firmware and your network.
+
+By using this software you accept full responsibility for how you use it and for what
+happens as a result, including injury, damage to property, loss of or damage to your
+drone, and breaking any law. The authors and contributors are not liable for any of it.
+You are responsible for following the drone laws where you fly and the manufacturer's
+safety instructions.
+
+Not affiliated with, endorsed by, or supported by DJI, Ryze Tech, Google, Anthropic or
+OpenAI. Their names are used only to describe what this software works with.
+
+## License
+[MIT](LICENSE)
