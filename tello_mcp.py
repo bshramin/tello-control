@@ -120,6 +120,15 @@ def _shutdown():
         _tello.close()
 
 
+def _on_kill_switch(signum, _frame):
+    """SIGUSR1 = land, SIGUSR2 = cut motors (sent by kill_switch.py)."""
+    cut = signum == signal.SIGUSR2
+    log.warning("kill switch: %s", "cutting motors" if cut else "landing")
+    if _tello is not None:
+        # Off the signal-handling thread; override() never waits for the lock.
+        threading.Thread(target=_tello.override, args=(cut,), daemon=True).start()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true",
@@ -133,6 +142,8 @@ def main():
     _config.update(dry_run=args.dry_run, allow_motion=not args.hover_only)
     atexit.register(_shutdown)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # so atexit lands
+    signal.signal(signal.SIGUSR1, _on_kill_switch)
+    signal.signal(signal.SIGUSR2, _on_kill_switch)
     log.info("tello MCP server starting (dry_run=%s, hover_only=%s)",
              args.dry_run, args.hover_only)
     mcp.run("stdio")

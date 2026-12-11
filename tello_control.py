@@ -9,6 +9,7 @@ Usage:
     python tello_control.py                # live: connect to the Tello's Wi-Fi first
 """
 import argparse
+import io
 import logging
 import math
 import threading
@@ -50,15 +51,19 @@ class FakeTello:
     def end(self): log.info("[dry] end")
     def streamon(self): log.info("[dry] streamon")
     def send_rc_control(self, *v): log.debug("[dry] rc %s", v)
+    def send_command_without_return(self, c):
+        log.info("[dry] %s", c)
+        if c in ("land", "emergency"):
+            self.height = 0
 
     def get_frame_read(self):
         """Placeholder RGB frame, like djitellopy's, so the image path is testable."""
-        import cv2
         import numpy as np
-        img = np.full((720, 960, 3), 60, np.uint8)
-        cv2.putText(img, "DRY RUN - no camera", (60, 380),
-                    cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 255, 255), 3)
-        return types.SimpleNamespace(frame=img)
+        from PIL import Image, ImageDraw
+        img = Image.new("RGB", (960, 720), (60, 60, 60))
+        ImageDraw.Draw(img).text((60, 330), "DRY RUN - no camera",
+                                 fill="white", font_size=64)
+        return types.SimpleNamespace(frame=np.asarray(img))
 
     def move(self, direction, cm): log.info("[dry] move %s %s", direction, cm)
     def rotate_clockwise(self, d): log.info("[dry] cw %s", d)
@@ -69,6 +74,7 @@ class SafeTello:
     def __init__(self, dry_run=False, allow_motion=True):
         """allow_motion=False locks the drone to takeoff/hover/land only."""
         self.allow_motion = allow_motion
+        self.locked_out = None    # reason string once a human overrides
         if dry_run:
             self.drone = FakeTello()
         else:
@@ -133,6 +139,18 @@ class SafeTello:
         if not self.allow_motion:
             raise SafetyError("motion disabled (hover-only mode)")
 
+    def _need_not_locked_out(self):
+        if self.locked_out:
+            raise SafetyError(f"locked out ({self.locked_out}); "
+                              "restart to fly again")
+
+    def _flush_replies(self):
+        """Drop replies to commands we didn't send. The Tello answers every
+        sender on port 8889, so kill_switch.py's replies land in djitellopy's
+        queue, which would read them as the replies to our next command."""
+        if not self.dry_run:
+            self.drone.get_own_udp_object()["responses"].clear()
+
     # ---- tools ----
     def battery(self):
         return self.drone.get_battery()
@@ -150,6 +168,7 @@ class SafeTello:
 
     def takeoff(self):
         with self._lock:
+            self._need_not_locked_out()
             if self.flying:
                 raise SafetyError("already flying")
             if self.battery() < MIN_BATTERY_TAKEOFF:
@@ -159,6 +178,7 @@ class SafeTello:
             # the takeoff reply is lost while the drone is actually in the air.
             self.flying = True
             try:
+                self._flush_replies()
                 self.drone.takeoff()
             except Exception:
                 log.warning("takeoff failed; sending land in case it is airborne")
@@ -175,9 +195,21 @@ class SafeTello:
         with self._lock:
             self.last_cmd = time.time()
             if self.flying:
+                self._flush_replies()
                 self.drone.land()
                 self.flying = False
             return self.state()
+
+    def override(self, cut=False):
+        """Human kill switch: land (or cut motors) now without waiting for a
+        running command, then refuse flight commands until restart."""
+        self.lockout("kill switch used")
+        self.drone.send_command_without_return("emergency" if cut else "land")
+
+    def lockout(self, reason):
+        # Treat the drone as down: stops keepalives and the watchdog.
+        self.locked_out = reason
+        self.flying = False
 
     def emergency_stop(self):
         """Cuts motors immediately. The drone will fall."""
@@ -191,6 +223,7 @@ class SafeTello:
             raise SafetyError(f"bad direction {direction!r}")
         cm = int(max(MIN_MOVE_CM, min(MAX_MOVE_CM, cm)))
         with self._lock:
+            self._need_not_locked_out()
             self._need_motion()
             self._need_flying()
             if direction in ("up", "down"):
@@ -209,6 +242,7 @@ class SafeTello:
                 if math.hypot(nx, ny) > MAX_RADIUS_CM:
                     raise SafetyError(f"radius cap {MAX_RADIUS_CM} cm from start")
             self._touch()
+            self._flush_replies()
             self.drone.move(direction, cm) if self.dry_run else getattr(
                 self.drone, f"move_{direction}")(cm)
             if direction not in ("up", "down"):
@@ -219,11 +253,13 @@ class SafeTello:
         """Positive = clockwise, negative = counter-clockwise."""
         degrees = int(max(-MAX_ROTATE_DEG, min(MAX_ROTATE_DEG, degrees)))
         with self._lock:
+            self._need_not_locked_out()
             self._need_motion()
             if degrees == 0:
                 return self.state()
             self._need_flying()
             self._touch()
+            self._flush_replies()
             if degrees > 0:
                 self.drone.rotate_clockwise(degrees)
             else:
@@ -233,25 +269,26 @@ class SafeTello:
 
     def get_frame(self):
         """Latest camera frame as a JPEG (bytes)."""
-        import cv2
+        # Pillow, not OpenCV: cv2 and PyAV (djitellopy's decoder) each bundle
+        # FFmpeg, and loading both in one process is crash-prone on macOS.
+        from PIL import Image
         with self._lock:
             if not hasattr(self, "_reader"):
+                self._flush_replies()
                 self.drone.streamon()
                 self._reader = self.drone.get_frame_read()
                 if not self.dry_run:
                     time.sleep(2)  # let the decoder get a first frame
-        # djitellopy frames are RGB; OpenCV encodes BGR.
-        bgr = cv2.cvtColor(self._reader.frame, cv2.COLOR_RGB2BGR)
-        ok, buf = cv2.imencode(".jpg", bgr)
-        if not ok:
-            raise SafetyError("could not encode frame")
-        return buf.tobytes()
+        buf = io.BytesIO()
+        Image.fromarray(self._reader.frame).save(buf, format="JPEG", quality=85)
+        return buf.getvalue()
 
     def close(self):
         self._stop.set()
         try:
             self.land()
         finally:
+            self._flush_replies()
             self.drone.end()
 
 

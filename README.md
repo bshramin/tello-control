@@ -39,7 +39,8 @@ Kill switch while the model flies (second terminal, Mac on the Tello's Wi-Fi):
     python kill_switch.py          # land
     python kill_switch.py --cut    # motors off; the drone falls
 
-After using it, restart the MCP server so its state matches the drone.
+It signals any running `tello_mcp.py` (which lands and then refuses flight commands until
+restarted) and also sends the command straight to the drone in case the server is hung.
 
 ## macOS notes
 - Homebrew Python runs as `Python.app`: enable **Python** under Privacy & Security → Local Network,
