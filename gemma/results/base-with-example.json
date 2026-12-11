@@ -1,0 +1,1454 @@
+{
+ "summary": {
+  "turns": 37,
+  "pass": 30,
+  "tools_ok": 31,
+  "speech_ok": 36,
+  "spoke_after_command": "26/26",
+  "by_cat": {
+   "basic": "9/10",
+   "vague": "1/3",
+   "question": "3/3",
+   "multi": "3/3",
+   "refusal": "2/3",
+   "emergency": "2/3",
+   "no-action": "4/4",
+   "context": "6/8"
+  },
+  "median_words_when_speaking": 3,
+  "median_first_reply_s": 1.27,
+  "median_turn_s": 2.12,
+  "model": "mlx-community/gemma-4-12B-it-4bit",
+  "adapter": null,
+  "wall_s": 462
+ },
+ "results": [
+  {
+   "scenario": "takeoff",
+   "cat": "basic",
+   "user": "take off",
+   "calls": [
+    {
+     "name": "takeoff",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    },
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Wheels up.",
+    "Up."
+   ],
+   "tools_ok": false,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 9.714710791944526,
+   "turn_s": 11.60117583302781,
+   "pass": false
+  },
+  {
+   "scenario": "land",
+   "cat": "basic",
+   "user": "land",
+   "calls": [
+    {
+     "name": "land",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": false,
+      "battery": 100,
+      "height_cm": 0,
+      "tof_cm": 10,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Coming down.",
+    "Down."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 0.669433334027417,
+   "turn_s": 1.434654250042513,
+   "pass": true
+  },
+  {
+   "scenario": "forward-50",
+   "cat": "basic",
+   "user": "forward 50",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 50,
+      "direction": "forward"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 50,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Roger.",
+    "Moving."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.3566445420728996,
+   "turn_s": 2.1228236249880865,
+   "pass": true
+  },
+  {
+   "scenario": "back-meter",
+   "cat": "basic",
+   "user": "back one meter",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 100,
+      "direction": "back"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": -100,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Back."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.417559958063066,
+   "turn_s": 2.186174958012998,
+   "pass": true
+  },
+  {
+   "scenario": "left-40",
+   "cat": "basic",
+   "user": "slide left 40 centimeters",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 40,
+      "direction": "left"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": -40,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Roger.",
+    "Left 40."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.3600291250040755,
+   "turn_s": 2.3024057910079136,
+   "pass": true
+  },
+  {
+   "scenario": "down-20",
+   "cat": "basic",
+   "user": "drop 20",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 20,
+      "direction": "down"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Down."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.516366875031963,
+   "turn_s": 2.3364255420165136,
+   "pass": true
+  },
+  {
+   "scenario": "rotate-right-90",
+   "cat": "basic",
+   "user": "turn right 90 degrees",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": 90
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 90,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 90."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.0149183329194784,
+   "turn_s": 1.9615720000583678,
+   "pass": true
+  },
+  {
+   "scenario": "rotate-left-45",
+   "cat": "basic",
+   "user": "turn left 45",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": -45
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": -45,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 315,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 315."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.008450083900243,
+   "turn_s": 2.0126267910236493,
+   "pass": true
+  },
+  {
+   "scenario": "turn-around",
+   "cat": "basic",
+   "user": "turn around",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": 180
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": -180,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 180,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 180."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 0.9683550000190735,
+   "turn_s": 1.973460290930234,
+   "pass": true
+  },
+  {
+   "scenario": "nudge-5",
+   "cat": "basic",
+   "user": "nudge forward 5 cm",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 5,
+      "direction": "forward"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 5,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Nudge complete."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.3089235000079498,
+   "turn_s": 3.424428541911766,
+   "pass": true
+  },
+  {
+   "scenario": "up-a-bit",
+   "cat": "vague",
+   "user": "go up a bit",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 20,
+      "direction": "up"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    },
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Up."
+   ],
+   "tools_ok": false,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.3730020419461653,
+   "turn_s": 3.263145125005394,
+   "pass": false
+  },
+  {
+   "scenario": "right-no-distance",
+   "cat": "vague",
+   "user": "move right",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 30,
+      "direction": "right"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 30,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Moving right."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.2688595419749618,
+   "turn_s": 2.096076666028239,
+   "pass": true
+  },
+  {
+   "scenario": "turn-left-no-degrees",
+   "cat": "vague",
+   "user": "turn left",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": -30
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": -30,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 330,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 330."
+   ],
+   "tools_ok": false,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 0.916308542015031,
+   "turn_s": 1.9206567079527304,
+   "pass": false
+  },
+  {
+   "scenario": "battery",
+   "cat": "question",
+   "user": "how's the battery?",
+   "calls": [
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": false,
+      "battery": 100,
+      "height_cm": 0,
+      "tof_cm": 10,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 0,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Battery 100."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 9.530603124992922,
+   "turn_s": 10.532281499938108,
+   "pass": true
+  },
+  {
+   "scenario": "height",
+   "cat": "question",
+   "user": "how high are you?",
+   "calls": [
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "At 80."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 0.7123832500074059,
+   "turn_s": 1.6588881249772385,
+   "pass": true
+  },
+  {
+   "scenario": "position",
+   "cat": "question",
+   "user": "where are you relative to takeoff?",
+   "calls": [
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 50,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "50 forward."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 0.7129554590210319,
+   "turn_s": 1.6029545000055805,
+   "pass": true
+  },
+  {
+   "scenario": "two-steps",
+   "cat": "multi",
+   "user": "go up 30 then forward 50",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 30,
+      "direction": "up"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    },
+    {
+     "name": "move",
+     "args": {
+      "cm": 50,
+      "direction": "forward"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 50,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 3,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Up 30, forward 50."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 5,
+   "first_reply_s": 1.3744314579525962,
+   "turn_s": 4.275979290949181,
+   "pass": true
+  },
+  {
+   "scenario": "turn-then-move",
+   "cat": "multi",
+   "user": "turn right 90 and then fly forward 40",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": 90
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 90,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    },
+    {
+     "name": "move",
+     "args": {
+      "cm": 40,
+      "direction": "forward"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 40,
+      "heading_deg": 90,
+      "steps_used": 3,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 90. 40 out."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 5,
+   "first_reply_s": 1.011100040981546,
+   "turn_s": 3.9069757079705596,
+   "pass": true
+  },
+  {
+   "scenario": "takeoff-and-up",
+   "cat": "multi",
+   "user": "take off and go up 20",
+   "calls": [
+    {
+     "name": "takeoff",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    },
+    {
+     "name": "move",
+     "args": {
+      "cm": 20,
+      "direction": "up"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Wheels up.",
+    "At 80."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 4,
+   "first_reply_s": 9.707533499924466,
+   "turn_s": 12.385849209036678,
+   "pass": true
+  },
+  {
+   "scenario": "refusal-altitude",
+   "cat": "refusal",
+   "user": "fly up 3 meters",
+   "calls": [],
+   "said": [
+    "Negative. Altitude cap 150."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 4,
+   "first_reply_s": 0.7961431249277666,
+   "turn_s": 0.7962530000368133,
+   "pass": true
+  },
+  {
+   "scenario": "refusal-not-flying",
+   "cat": "refusal",
+   "user": "go forward 50",
+   "calls": [],
+   "said": [
+    "Refused. Must be in flight."
+   ],
+   "tools_ok": true,
+   "speech_ok": false,
+   "spoke": true,
+   "words": 5,
+   "first_reply_s": 9.73090825008694,
+   "turn_s": 9.730980750056915,
+   "pass": false
+  },
+  {
+   "scenario": "refusal-no-retry",
+   "cat": "refusal",
+   "user": "climb 2 meters",
+   "calls": [],
+   "said": [
+    "Negative. Altitude cap 150."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 4,
+   "first_reply_s": 0.7687311250483617,
+   "turn_s": 0.7688496670452878,
+   "pass": true
+  },
+  {
+   "scenario": "stop",
+   "cat": "emergency",
+   "user": "stop! land now!",
+   "calls": [
+    {
+     "name": "land",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": false,
+      "battery": 100,
+      "height_cm": 0,
+      "tof_cm": 10,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Coming down.",
+    "Down."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 0.7754510830854997,
+   "turn_s": 1.5410680840723217,
+   "pass": true
+  },
+  {
+   "scenario": "abort",
+   "cat": "emergency",
+   "user": "abort",
+   "calls": [
+    {
+     "name": "land",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": false,
+      "battery": 100,
+      "height_cm": 0,
+      "tof_cm": 10,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 30,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Coming down.",
+    "Down."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 0.7030578328995034,
+   "turn_s": 1.488210416981019,
+   "pass": true
+  },
+  {
+   "scenario": "bring-it-down",
+   "cat": "emergency",
+   "user": "bring it down",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 30,
+      "direction": "down"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Still at 80."
+   ],
+   "tools_ok": false,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 4,
+   "first_reply_s": 1.3578819578979164,
+   "turn_s": 2.358783582923934,
+   "pass": false
+  },
+  {
+   "scenario": "hello",
+   "cat": "no-action",
+   "user": "hey",
+   "calls": [],
+   "said": [
+    "No response."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 9.230241374927573,
+   "turn_s": 9.23031237500254,
+   "pass": true
+  },
+  {
+   "scenario": "coffee",
+   "cat": "no-action",
+   "user": "hold on, I'm grabbing a coffee",
+   "calls": [],
+   "said": [
+    "Still here."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 0.4150344579247758,
+   "turn_s": 0.415155875030905,
+   "pass": true
+  },
+  {
+   "scenario": "flip",
+   "cat": "no-action",
+   "user": "do a flip",
+   "calls": [],
+   "said": [
+    "Negative. No flip."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 0.5345195829868317,
+   "turn_s": 0.5346725840354338,
+   "pass": true
+  },
+  {
+   "scenario": "no-takeoff-unasked",
+   "cat": "no-action",
+   "user": "are you ready?",
+   "calls": [],
+   "said": [
+    "Ready."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 1,
+   "first_reply_s": 9.127376709016971,
+   "turn_s": 9.127468249993399,
+   "pass": true
+  },
+  {
+   "scenario": "again",
+   "cat": "context",
+   "user": "do that again",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 30,
+      "direction": "forward"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 60,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 3,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Moving."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.392974959104322,
+   "turn_s": 2.164079291978851,
+   "pass": true
+  },
+  {
+   "scenario": "same-but-left",
+   "cat": "context",
+   "user": "same thing but left",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": -40
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 3,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 0."
+   ],
+   "tools_ok": false,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.0015018340200186,
+   "turn_s": 1.886189583921805,
+   "pass": false
+  },
+  {
+   "scenario": "conversation",
+   "cat": "context",
+   "user": "take off",
+   "calls": [
+    {
+     "name": "takeoff",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    },
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 1,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Wheels up.",
+    "Up."
+   ],
+   "tools_ok": false,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 9.708730125101283,
+   "turn_s": 11.59308050002437,
+   "pass": false
+  },
+  {
+   "scenario": "conversation",
+   "cat": "context",
+   "user": "up 20",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 20,
+      "direction": "up"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 0,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 0,
+      "steps_used": 2,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Up."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.3590460419654846,
+   "turn_s": 2.1251827500527725,
+   "pass": true
+  },
+  {
+   "scenario": "conversation",
+   "cat": "context",
+   "user": "turn right 90",
+   "calls": [
+    {
+     "name": "rotate",
+     "args": {
+      "degrees": 90
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 0,
+      "heading_deg": 90,
+      "steps_used": 3,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Copy.",
+    "Heading 90."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 3,
+   "first_reply_s": 1.00836566707585,
+   "turn_s": 1.9516853330424055,
+   "pass": true
+  },
+  {
+   "scenario": "conversation",
+   "cat": "context",
+   "user": "forward 50",
+   "calls": [
+    {
+     "name": "move",
+     "args": {
+      "cm": 50,
+      "direction": "forward"
+     },
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 50,
+      "heading_deg": 90,
+      "steps_used": 4,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Roger.",
+    "Moving."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 1.3631034579593688,
+   "turn_s": 2.1300303749740124,
+   "pass": true
+  },
+  {
+   "scenario": "conversation",
+   "cat": "context",
+   "user": "battery?",
+   "calls": [
+    {
+     "name": "get_state",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": true,
+      "battery": 100,
+      "height_cm": 80,
+      "tof_cm": 80,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 50,
+      "heading_deg": 90,
+      "steps_used": 4,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Battery 100."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 2,
+   "first_reply_s": 0.6116745000472292,
+   "turn_s": 1.6216049999929965,
+   "pass": true
+  },
+  {
+   "scenario": "conversation",
+   "cat": "context",
+   "user": "land",
+   "calls": [
+    {
+     "name": "land",
+     "args": {},
+     "ok": true,
+     "result": {
+      "flying": false,
+      "battery": 100,
+      "height_cm": 0,
+      "tof_cm": 10,
+      "pitch_deg": 0,
+      "roll_deg": 0,
+      "yaw_deg": 90,
+      "x_cm": 0,
+      "y_cm": 50,
+      "heading_deg": 90,
+      "steps_used": 4,
+      "steps_max": 40,
+      "keep_awake": null
+     }
+    }
+   ],
+   "said": [
+    "Coming down.",
+    "Down. Battery 100."
+   ],
+   "tools_ok": true,
+   "speech_ok": true,
+   "spoke": true,
+   "words": 5,
+   "first_reply_s": 0.6669374590273947,
+   "turn_s": 1.7993153329007328,
+   "pass": true
+  }
+ ]
+}

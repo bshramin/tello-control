@@ -1,0 +1,9 @@
+# Local pilot (Apple Silicon, macOS). Install into its own venv:
+#   python3 -m venv .venv-gemma && .venv-gemma/bin/pip install -r gemma/requirements.txt
+mcp>=2.3,<3
+mlx-lm>=0.32
+rich>=13
+numpy
+# Voice (gemma/voice.py) only:
+mlx-whisper>=0.4
+sounddevice

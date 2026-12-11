@@ -1,0 +1,18 @@
+# LoRA settings for gemma/train.py (mlx_lm.lora config; CLI flags override).
+# Short run, higher lr: Gemma 4 12B takes ~25 s a step on an M3 Pro.
+iters: 200
+batch_size: 1
+learning_rate: 5e-5
+num_layers: 16          # last N blocks get adapters
+grad_checkpoint: true
+max_seq_length: 2048
+steps_per_report: 20
+steps_per_eval: 50
+val_batches: 10
+save_every: 50
+seed: 0
+
+lora_parameters:
+  rank: 8
+  scale: 20.0
+  dropout: 0.0

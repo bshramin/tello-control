@@ -24,3 +24,9 @@ logs/
 *.mp4
 *.jpg
 *.png
+
+# Gemma pilot: generated data, trained adapters, local settings
+gemma/data/
+gemma/adapters/
+gemma/pilot.env
+.venv-gemma/
