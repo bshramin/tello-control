@@ -1,0 +1,142 @@
+"""MCP server that lets an LLM fly a Tello through SafeTello.
+
+Every limit is enforced in SafeTello (tello_control.py); nothing here relaxes
+them. The server connects to the drone on the first tool call and lands it on
+exit.
+
+    python tello_mcp.py --dry-run      # fake drone, safe anywhere
+    python tello_mcp.py --hover-only   # live, but move/rotate are refused
+    python tello_mcp.py                # live
+
+Human override while the LLM flies: run kill_switch.py in another terminal.
+"""
+import argparse
+import atexit
+import functools
+import logging
+import signal
+import sys
+import threading
+from typing import Literal
+
+from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+from tello_control import (MAX_HEIGHT_CM, MAX_MOVE_CM, MAX_RADIUS_CM,
+                           MAX_ROTATE_DEG, MAX_STEPS, MIN_BATTERY_TAKEOFF,
+                           MIN_MOVE_CM, WATCHDOG_SECONDS, SafeTello,
+                           SafetyError)
+
+log = logging.getLogger("tello.mcp")
+
+INSTRUCTIONS = f"""Flies a real DJI Tello drone indoors.
+Fly one step per call and check get_state (or get_frame) before the next move.
+Safety limits are enforced by the server: moves {MIN_MOVE_CM}-{MAX_MOVE_CM} cm,
+altitude <= {MAX_HEIGHT_CM} cm, <= {MAX_RADIUS_CM} cm from the takeoff point,
+{MAX_STEPS} commands per session, >= {MIN_BATTERY_TAKEOFF}% battery to take off.
+A refused command returns an error saying why; do not retry it unchanged.
+The drone lands itself after {WATCHDOG_SECONDS} s without a flight command.
+Land when the task is done or anything looks wrong."""
+
+mcp = MCPServer("tello", instructions=INSTRUCTIONS)
+
+_config = {"dry_run": True, "allow_motion": False}  # set in main()
+_tello = None
+_tello_lock = threading.Lock()
+
+
+def _drone():
+    """Connect on first use, so the server starts even if the drone is off."""
+    global _tello
+    with _tello_lock:
+        if _tello is None:
+            _tello = SafeTello(**_config)
+        return _tello
+
+
+def _tool_errors(fn):
+    """Pass refusals and drone errors to the model as readable tool errors."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except SafetyError as e:
+            raise ToolError(f"refused: {e}") from e
+        except Exception as e:
+            log.exception("%s failed", fn.__name__)
+            raise ToolError(f"drone error: {e}") from e
+    return wrapper
+
+
+@mcp.tool()
+@_tool_errors
+def takeoff() -> dict:
+    """Take off and hover at about 80 cm. Returns the drone state."""
+    return _drone().takeoff()
+
+
+@mcp.tool()
+@_tool_errors
+def land() -> dict:
+    """Land now. Safe to call at any time. Returns the drone state."""
+    return _drone().land()
+
+
+@mcp.tool(description=(
+    f"Fly in a straight line relative to the drone's current heading. "
+    f"cm is clamped to {MIN_MOVE_CM}-{MAX_MOVE_CM}. Returns the drone state."))
+@_tool_errors
+def move(direction: Literal["forward", "back", "left", "right", "up", "down"],
+         cm: int) -> dict:
+    return _drone().move(direction, cm)
+
+
+@mcp.tool(description=(
+    f"Turn in place. Positive degrees = clockwise, negative = counter-clockwise; "
+    f"clamped to +/-{MAX_ROTATE_DEG}. Returns the drone state."))
+@_tool_errors
+def rotate(degrees: int) -> dict:
+    return _drone().rotate(degrees)
+
+
+@mcp.tool()
+@_tool_errors
+def get_state() -> dict:
+    """Battery, height, position (x forward / y right of the takeoff point, cm),
+    heading, and steps used."""
+    return _drone().state()
+
+
+@mcp.tool()
+@_tool_errors
+def get_frame() -> Image:
+    """Current view from the drone's forward camera as a JPEG."""
+    return Image(data=_drone().get_frame(), format="jpeg")
+
+
+def _shutdown():
+    if _tello is not None:
+        log.info("server exiting: landing")
+        _tello.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--dry-run", action="store_true",
+                    help="fake drone; never touches the network")
+    ap.add_argument("--hover-only", action="store_true",
+                    help="refuse move/rotate (takeoff, hover, land only)")
+    args = ap.parse_args()
+    # stdout carries the MCP protocol: all logs go to stderr.
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr,
+                        format="%(asctime)s %(name)s %(message)s")
+    _config.update(dry_run=args.dry_run, allow_motion=not args.hover_only)
+    atexit.register(_shutdown)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # so atexit lands
+    log.info("tello MCP server starting (dry_run=%s, hover_only=%s)",
+             args.dry_run, args.hover_only)
+    mcp.run("stdio")
+
+
+if __name__ == "__main__":
+    main()

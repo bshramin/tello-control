@@ -8,6 +8,7 @@ Safety-wrapped control layer for a DJI/Ryze Tello, built so an LLM (via MCP) can
 
 ## Run
     python tello_control.py --dry-run   # no drone needed
+    python tello_control.py --hover-only  # live: take off, hover 5 s, land; move/rotate disabled
     python tello_control.py             # join the Tello's Wi-Fi first
 
 Kill keys: `q`+Enter lands, `e`+Enter lands then cuts motors, Ctrl-C lands.
@@ -18,5 +19,28 @@ Limits (move size, altitude, radius, steps, battery, watchdog) are constants at 
 
 Then reserve the drone's IP in your router. Regular Tello: not supported, use a dongle or USB tethering.
 
-## Next
-MCP server exposing: takeoff, land, move, rotate, get_state, get_frame.
+## MCP server
+`tello_mcp.py` exposes `takeoff`, `land`, `move`, `rotate`, `get_state`, `get_frame` (JPEG image).
+All limits stay in `SafeTello`; refusals come back to the model as tool errors. The server
+connects on the first tool call, keeps the drone hovering between calls, lands after 30 s
+without a flight command, and lands when it exits.
+
+    python tello_mcp.py --dry-run      # fake drone
+    python tello_mcp.py --hover-only   # live, move/rotate refused
+    python tello_mcp.py                # live
+
+Register with Claude Code (local scope = this project only):
+
+    claude mcp add -s local tello-dry -- "$PWD/.venv/bin/python" "$PWD/tello_mcp.py" --dry-run
+    claude mcp add -s local tello -- "$PWD/.venv/bin/python" "$PWD/tello_mcp.py"
+
+Kill switch while the model flies (second terminal, Mac on the Tello's Wi-Fi):
+
+    python kill_switch.py          # land
+    python kill_switch.py --cut    # motors off; the drone falls
+
+After using it, restart the MCP server so its state matches the drone.
+
+## macOS notes
+- Homebrew Python runs as `Python.app`: enable **Python** under Privacy & Security → Local Network,
+  or every socket fails with "No route to host".

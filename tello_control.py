@@ -5,6 +5,7 @@ demo, an agent loop, an MCP server) must go through SafeTello.
 
 Usage:
     python tello_control.py --dry-run      # log commands, never touch the drone
+    python tello_control.py --hover-only   # live: take off, hover 5 s, land; no moves
     python tello_control.py                # live: connect to the Tello's Wi-Fi first
 """
 import argparse
@@ -12,6 +13,7 @@ import logging
 import math
 import threading
 import time
+import types
 
 log = logging.getLogger("tello")
 
@@ -25,6 +27,8 @@ MIN_BATTERY_TAKEOFF = 30  # % required to take off
 LOW_BATTERY_LAND = 15     # % at which we auto-land
 WATCHDOG_SECONDS = 30     # land if no command arrives for this long
 MAX_ROTATE_DEG = 180
+MAX_HOVER_SECONDS = 10    # hover-only demo length cap
+KEEPALIVE_SECONDS = 5     # Tello firmware self-lands after 15 s without a command
 
 
 class SafetyError(Exception):
@@ -45,7 +49,16 @@ class FakeTello:
     def emergency(self): log.info("[dry] EMERGENCY")
     def end(self): log.info("[dry] end")
     def streamon(self): log.info("[dry] streamon")
-    def get_frame_read(self): raise SafetyError("no camera in dry-run")
+    def send_rc_control(self, *v): log.debug("[dry] rc %s", v)
+
+    def get_frame_read(self):
+        """Placeholder RGB frame, like djitellopy's, so the image path is testable."""
+        import cv2
+        import numpy as np
+        img = np.full((720, 960, 3), 60, np.uint8)
+        cv2.putText(img, "DRY RUN - no camera", (60, 380),
+                    cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 255, 255), 3)
+        return types.SimpleNamespace(frame=img)
 
     def move(self, direction, cm): log.info("[dry] move %s %s", direction, cm)
     def rotate_clockwise(self, d): log.info("[dry] cw %s", d)
@@ -53,7 +66,9 @@ class FakeTello:
 
 
 class SafeTello:
-    def __init__(self, dry_run=False):
+    def __init__(self, dry_run=False, allow_motion=True):
+        """allow_motion=False locks the drone to takeoff/hover/land only."""
+        self.allow_motion = allow_motion
         if dry_run:
             self.drone = FakeTello()
         else:
@@ -65,6 +80,7 @@ class SafeTello:
         self.x = self.y = 0.0     # cm from takeoff point (x = forward, y = right)
         self.heading = 0.0        # degrees clockwise from takeoff heading
         self.last_cmd = time.time()
+        self._last_keepalive = 0.0
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self.drone.connect()
@@ -74,15 +90,33 @@ class SafeTello:
     # ---- internals ----
     def _watchdog(self):
         while not self._stop.wait(1):
-            if not self.flying:
-                continue
-            idle = time.time() - self.last_cmd
-            if idle > WATCHDOG_SECONDS:
-                log.warning("watchdog: no command for %.0fs, landing", idle)
-                self.land()
-            elif self.battery() < LOW_BATTERY_LAND:
-                log.warning("low battery, landing")
-                self.land()
+            try:
+                self._watchdog_tick()
+            except Exception:
+                # Never let one failed land/keepalive kill the watchdog thread.
+                log.exception("watchdog error")
+
+    def _watchdog_tick(self):
+        if not self.flying:
+            return
+        idle = time.time() - self.last_cmd
+        if idle > WATCHDOG_SECONDS:
+            log.warning("watchdog: no command for %.0fs, landing", idle)
+            self.land()
+        elif self.battery() < LOW_BATTERY_LAND:
+            log.warning("low battery, landing")
+            self.land()
+        elif (time.time() - self._last_keepalive > KEEPALIVE_SECONDS
+              and self._lock.acquire(blocking=False)):
+            # Hover in place between commands (e.g. while an LLM thinks), so our
+            # watchdog, not the firmware's 15 s timer, decides when to land.
+            # Skipped while another command holds the lock.
+            try:
+                if self.flying:
+                    self.drone.send_rc_control(0, 0, 0, 0)
+                    self._last_keepalive = time.time()
+            finally:
+                self._lock.release()
 
     def _touch(self):
         self.steps += 1
@@ -94,6 +128,10 @@ class SafeTello:
     def _need_flying(self):
         if not self.flying:
             raise SafetyError("not flying; call takeoff first")
+
+    def _need_motion(self):
+        if not self.allow_motion:
+            raise SafetyError("motion disabled (hover-only mode)")
 
     # ---- tools ----
     def battery(self):
@@ -117,8 +155,18 @@ class SafeTello:
             if self.battery() < MIN_BATTERY_TAKEOFF:
                 raise SafetyError(f"battery below {MIN_BATTERY_TAKEOFF}%")
             self._touch()
-            self.drone.takeoff()
+            # Assume airborne from here, so land()/close() always act even if
+            # the takeoff reply is lost while the drone is actually in the air.
             self.flying = True
+            try:
+                self.drone.takeoff()
+            except Exception:
+                log.warning("takeoff failed; sending land in case it is airborne")
+                try:
+                    self.land()
+                except Exception:
+                    self.flying = False
+                raise
             self.x = self.y = 0.0
             self.heading = 0.0
             return self.state()
@@ -143,6 +191,7 @@ class SafeTello:
             raise SafetyError(f"bad direction {direction!r}")
         cm = int(max(MIN_MOVE_CM, min(MAX_MOVE_CM, cm)))
         with self._lock:
+            self._need_motion()
             self._need_flying()
             if direction in ("up", "down"):
                 h = self.drone.get_height()
@@ -169,9 +218,10 @@ class SafeTello:
     def rotate(self, degrees):
         """Positive = clockwise, negative = counter-clockwise."""
         degrees = int(max(-MAX_ROTATE_DEG, min(MAX_ROTATE_DEG, degrees)))
-        if degrees == 0:
-            return self.state()
         with self._lock:
+            self._need_motion()
+            if degrees == 0:
+                return self.state()
             self._need_flying()
             self._touch()
             if degrees > 0:
@@ -184,11 +234,15 @@ class SafeTello:
     def get_frame(self):
         """Latest camera frame as a JPEG (bytes)."""
         import cv2
-        if not hasattr(self, "_reader"):
-            self.drone.streamon()
-            self._reader = self.drone.get_frame_read()
-            time.sleep(2)
-        ok, buf = cv2.imencode(".jpg", self._reader.frame)
+        with self._lock:
+            if not hasattr(self, "_reader"):
+                self.drone.streamon()
+                self._reader = self.drone.get_frame_read()
+                if not self.dry_run:
+                    time.sleep(2)  # let the decoder get a first frame
+        # djitellopy frames are RGB; OpenCV encodes BGR.
+        bgr = cv2.cvtColor(self._reader.frame, cv2.COLOR_RGB2BGR)
+        ok, buf = cv2.imencode(".jpg", bgr)
         if not ok:
             raise SafetyError("could not encode frame")
         return buf.tobytes()
@@ -226,16 +280,30 @@ def demo(t):
     print(t.land())
 
 
+def hover_demo(t, seconds):
+    print(t.takeoff())
+    time.sleep(seconds)
+    print(t.land())
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="log commands only")
+    ap.add_argument("--hover-only", nargs="?", const=5.0, type=float,
+                    metavar="SECONDS",
+                    help=f"take off, hover SECONDS (default 5, max "
+                         f"{MAX_HOVER_SECONDS}), land; move/rotate disabled")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    tello = SafeTello(dry_run=args.dry_run)
+    hover = args.hover_only is not None
+    tello = SafeTello(dry_run=args.dry_run, allow_motion=not hover)
     print("Kill keys: 'q'+Enter lands, 'e'+Enter lands then cuts motors, Ctrl-C lands.")
     _kill_key_listener(tello)
     try:
-        demo(tello)
+        if hover:
+            hover_demo(tello, max(1.0, min(MAX_HOVER_SECONDS, args.hover_only)))
+        else:
+            demo(tello)
     except KeyboardInterrupt:
         log.warning("Ctrl-C: landing")
     finally:
