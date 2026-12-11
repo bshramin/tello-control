@@ -13,6 +13,8 @@ import argparse
 import io
 import logging
 import math
+import socket
+import sys
 import threading
 import time
 import types
@@ -39,6 +41,36 @@ MAX_ROTATE_DEG = 180
 MAX_HOVER_SECONDS = 10    # hover-only demo length cap
 KEEPALIVE_SECONDS = 5     # Tello firmware self-lands after 15 s without a command
 TOF_INVALID_CM = 6000     # Tello reports 6553 when the downward ToF has no reading
+TELLO_IP = "192.168.10.1"
+
+
+def check_tello_network(ip=TELLO_IP):
+    """Fail fast, with a fix, if this machine can't reach the Tello's Wi-Fi.
+
+    Returns the local IP used to reach the drone."""
+    subnet = ip.rsplit(".", 1)[0] + "."
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        try:
+            s.connect((ip, 8889))  # UDP: only picks the route, sends nothing
+        except OSError as e:
+            raise ConnectionError(f"no route to the Tello at {ip} ({e}). "
+                                  "Join the drone's TELLO-... network first.") from e
+        local = s.getsockname()[0]
+        if not local.startswith(subnet):
+            raise ConnectionError(
+                f"not on the Tello's Wi-Fi: traffic to {ip} would leave via "
+                f"{local}. Join the drone's TELLO-... network first.")
+        try:
+            s.send(b"command")  # harmless; djitellopy sends it next anyway
+        except OSError as e:
+            raise ConnectionError(
+                f"on the Tello's Wi-Fi ({local}) but sending to {ip} failed: "
+                f"{e}. On macOS, enable Python under System Settings > "
+                f"Privacy & Security > Local Network.") from e
+        return local
+    finally:
+        s.close()
 
 
 class SafetyError(Exception):
@@ -97,6 +129,7 @@ class SafeTello:
         if dry_run:
             self.drone = FakeTello()
         else:
+            log.info("on the Tello's Wi-Fi as %s", check_tello_network())
             from djitellopy import Tello
             self.drone = Tello()
         self.dry_run = dry_run
@@ -408,7 +441,10 @@ if __name__ == "__main__":
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     hover = args.hover_only is not None
-    tello = SafeTello(dry_run=args.dry_run, allow_motion=not hover)
+    try:
+        tello = SafeTello(dry_run=args.dry_run, allow_motion=not hover)
+    except ConnectionError as e:
+        sys.exit(f"error: {e}")
     print("Kill keys: 'q'+Enter lands, 'e'+Enter lands then cuts motors, Ctrl-C lands.")
     _kill_key_listener(tello)
     try:
