@@ -24,14 +24,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from tello_control import (MAX_HEIGHT_CM, MAX_MOVE_CM, MAX_RADIUS_CM,
                            MAX_ROTATE_DEG, MAX_STEPS, MIN_BATTERY_TAKEOFF,
-                           MIN_MOVE_CM, WATCHDOG_SECONDS, SafeTello,
-                           SafetyError)
+                           MIN_MOVE_CM, MIN_NUDGE_CM, WATCHDOG_SECONDS,
+                           SafeTello, SafetyError)
 
 log = logging.getLogger("tello.mcp")
 
 INSTRUCTIONS = f"""Flies a real DJI Tello drone indoors.
 Fly one step per call and check get_state (or get_frame) before the next move.
-Safety limits are enforced by the server: moves {MIN_MOVE_CM}-{MAX_MOVE_CM} cm,
+Safety limits are enforced by the server: moves {MIN_NUDGE_CM}-{MAX_MOVE_CM} cm,
 altitude <= {MAX_HEIGHT_CM} cm, <= {MAX_RADIUS_CM} cm from the takeoff point,
 {MAX_STEPS} commands per session, >= {MIN_BATTERY_TAKEOFF}% battery to take off.
 A refused command returns an error saying why; do not retry it unchanged.
@@ -84,7 +84,9 @@ def land() -> dict:
 
 @mcp.tool(description=(
     f"Fly in a straight line relative to the drone's current heading. "
-    f"cm is clamped to {MIN_MOVE_CM}-{MAX_MOVE_CM}. Returns the drone state."))
+    f"cm is clamped to {MIN_NUDGE_CM}-{MAX_MOVE_CM}. Under {MIN_MOVE_CM} cm "
+    f"it is an approximate nudge (a short timed pulse; expect a few cm of "
+    f"error). Returns the drone state."))
 @_tool_errors
 def move(direction: Literal["forward", "back", "left", "right", "up", "down"],
          cm: int) -> dict:

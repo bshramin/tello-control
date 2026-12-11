@@ -6,6 +6,7 @@ demo, an agent loop, an MCP server) must go through SafeTello.
 Usage:
     python tello_control.py --dry-run      # log commands, never touch the drone
     python tello_control.py --hover-only   # live: take off, hover 5 s, land; no moves
+    python tello_control.py --calibrate-nudge  # live: measure sub-20 cm move speed
     python tello_control.py                # live: connect to the Tello's Wi-Fi first
 """
 import argparse
@@ -19,8 +20,15 @@ import types
 log = logging.getLogger("tello")
 
 # ---- Safety limits (edit here, not in prompts) ----
-MIN_MOVE_CM = 20          # Tello SDK minimum
+MIN_MOVE_CM = 20          # Tello SDK minimum for move commands
 MAX_MOVE_CM = 100         # per single command
+# Moves under MIN_MOVE_CM are "nudges": a slow rc pulse, timed from a
+# calibrated speed. Approximate (hover itself wobbles by a few cm).
+MIN_NUDGE_CM = 2
+NUDGE_RC = 15             # stick value (-100..100) used for nudges
+NUDGE_CM_PER_S = 15.0     # speed at NUDGE_RC; UNCALIBRATED guess, see README
+NUDGE_MAX_SECONDS = 1.5   # one pulse never runs longer, whatever the math says
+NUDGE_SETTLE_SECONDS = 0.7  # brake and settle before the next command
 MAX_HEIGHT_CM = 150       # altitude cap
 MAX_RADIUS_CM = 300       # horizontal distance cap from the takeoff point
 MAX_STEPS = 40            # commands per session
@@ -235,11 +243,12 @@ class SafeTello:
         self.flying = False
 
     def move(self, direction, cm):
-        """direction: forward|back|left|right|up|down; cm clamped to limits."""
+        """direction: forward|back|left|right|up|down; cm clamped to
+        MIN_NUDGE_CM..MAX_MOVE_CM. Under MIN_MOVE_CM it is an approximate nudge."""
         direction = direction.lower()
         if direction not in ("forward", "back", "left", "right", "up", "down"):
             raise SafetyError(f"bad direction {direction!r}")
-        cm = int(max(MIN_MOVE_CM, min(MAX_MOVE_CM, cm)))
+        cm = int(max(MIN_NUDGE_CM, min(MAX_MOVE_CM, cm)))
         with self._lock:
             self._need_not_locked_out()
             self._need_motion()
@@ -260,12 +269,42 @@ class SafeTello:
                 if math.hypot(nx, ny) > MAX_RADIUS_CM:
                     raise SafetyError(f"radius cap {MAX_RADIUS_CM} cm from start")
             self._touch()
-            self._flush_replies()
-            self.drone.move(direction, cm) if self.dry_run else getattr(
-                self.drone, f"move_{direction}")(cm)
+            if cm < MIN_MOVE_CM:
+                self._nudge(direction, cm)
+            else:
+                self._flush_replies()
+                self.drone.move(direction, cm) if self.dry_run else getattr(
+                    self.drone, f"move_{direction}")(cm)
             if direction not in ("up", "down"):
                 self.x, self.y = nx, ny
             return self.state()
+
+    def _nudge(self, direction, cm, seconds=None):
+        """Move under MIN_MOVE_CM, which the SDK's move commands reject: a slow
+        rc velocity pulse, then stop. Open-loop, so accuracy depends on
+        NUDGE_CM_PER_S being calibrated (see --calibrate-nudge). Caller holds
+        the lock and has done the safety checks."""
+        sx, sy, sz = {"right": (1, 0, 0), "left": (-1, 0, 0),
+                      "forward": (0, 1, 0), "back": (0, -1, 0),
+                      "up": (0, 0, 1), "down": (0, 0, -1)}[direction]
+        if seconds is None:
+            seconds = cm / NUDGE_CM_PER_S
+        seconds = min(seconds, NUDGE_MAX_SECONDS)
+        v = NUDGE_RC
+        log.info("nudge %s %s(%.2f s at rc %d)", direction,
+                 f"~{cm} cm " if cm else "", seconds, v)
+        end = time.time() + seconds
+        try:
+            # Stream it like a held stick; stop at once if the kill switch fires.
+            while time.time() < end and not self.locked_out:
+                self.drone.send_rc_control(sx * v, sy * v, sz * v, 0)
+                time.sleep(min(0.05, max(0.0, end - time.time())))
+        finally:
+            for _ in range(3):  # stop; repeated in case a UDP packet is lost
+                self.drone.send_rc_control(0, 0, 0, 0)
+                time.sleep(0.05)  # djitellopy drops rc sent < 1 ms apart
+            self._last_keepalive = time.time()
+        time.sleep(NUDGE_SETTLE_SECONDS)
 
     def rotate(self, degrees):
         """Positive = clockwise, negative = counter-clockwise."""
@@ -341,6 +380,24 @@ def hover_demo(t, seconds):
     print(t.land())
 
 
+def calibrate_nudge(t):
+    """Fly one fixed-length nudge pulse so you can measure NUDGE_CM_PER_S."""
+    print(t.takeoff())
+    print("Hovering 6 s: note the drone's position over the floor.")
+    time.sleep(6)
+    with t._lock:
+        t._need_not_locked_out()
+        t._need_motion()
+        t._need_flying()
+        t._touch()
+        t._nudge("forward", None, seconds=NUDGE_MAX_SECONDS)
+    print(f"Pulsed forward {NUDGE_MAX_SECONDS} s at rc {NUDGE_RC}. "
+          "Note the new position; landing in 6 s.")
+    time.sleep(6)
+    print(t.land())
+    print(f"Set NUDGE_CM_PER_S = <distance moved in cm> / {NUDGE_MAX_SECONDS}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="log commands only")
@@ -348,6 +405,9 @@ if __name__ == "__main__":
                     metavar="SECONDS",
                     help=f"take off, hover SECONDS (default 5, max "
                          f"{MAX_HOVER_SECONDS}), land; move/rotate disabled")
+    ap.add_argument("--calibrate-nudge", action="store_true",
+                    help="take off, fly one timed nudge forward, land; "
+                         "measure the distance to set NUDGE_CM_PER_S")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     hover = args.hover_only is not None
@@ -357,6 +417,8 @@ if __name__ == "__main__":
     try:
         if hover:
             hover_demo(tello, max(1.0, min(MAX_HOVER_SECONDS, args.hover_only)))
+        elif args.calibrate_nudge:
+            calibrate_nudge(tello)
         else:
             demo(tello)
     except KeyboardInterrupt:

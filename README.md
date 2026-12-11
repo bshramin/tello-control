@@ -9,10 +9,18 @@ Safety-wrapped control layer for a DJI/Ryze Tello, built so an LLM (via MCP) can
 ## Run
     python tello_control.py --dry-run   # no drone needed
     python tello_control.py --hover-only  # live: take off, hover 5 s, land; move/rotate disabled
+    python tello_control.py --calibrate-nudge  # live: measure the sub-20 cm move speed
     python tello_control.py             # join the Tello's Wi-Fi first
 
 Kill keys: `q`+Enter lands, `e`+Enter lands then cuts motors, Ctrl-C lands.
 Limits (move size, altitude, radius, steps, battery, watchdog) are constants at the top of `tello_control.py`.
+
+Moves under 20 cm (the SDK's minimum) are flown as a slow, timed velocity pulse ("nudge").
+They are approximate, and `NUDGE_CM_PER_S` starts as a guess. Calibrate it once:
+
+    python tello_control.py --calibrate-nudge   # takes off, pulses forward 1.5 s, lands
+
+Measure how far it moved and set `NUDGE_CM_PER_S = distance_cm / 1.5`.
 
 ## Join home Wi-Fi (Tello EDU only)
     python set_wifi.py "YourSSID"   # while on the TELLO-XXXXXX network
