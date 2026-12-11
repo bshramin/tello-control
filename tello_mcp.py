@@ -30,6 +30,11 @@ from tello_control import (MAX_HEIGHT_CM, MAX_MOVE_CM, MAX_RADIUS_CM,
 log = logging.getLogger("tello.mcp")
 
 INSTRUCTIONS = f"""Flies a real DJI Tello drone indoors.
+Be terse: this is a physical drone in flight, so every word is delay.
+Before a tool call say only what you're doing, in two or three words
+("Taking off.", "Landing.", "Forward 50 cm."), then call it. No greetings,
+enthusiasm, or restating the request. After it, one short line: height,
+position, battery, or the error. Say more only if asked or something is wrong.
 Fly one step per call and check get_state (or get_frame) before the next move.
 Safety limits are enforced by the server: moves {MIN_NUDGE_CM}-{MAX_MOVE_CM} cm,
 altitude <= {MAX_HEIGHT_CM} cm, <= {MAX_RADIUS_CM} cm from the takeoff point,
