@@ -51,6 +51,18 @@ Kill switch while the model flies (second terminal, Mac on the Tello's Wi-Fi):
 It signals any running `tello_mcp.py` (which lands and then refuses flight commands until
 restarted) and also sends the command straight to the drone in case the server is hung.
 
+## Keeping a grounded drone on
+The Tello powers itself off after a few idle minutes. While connected, `SafeTello` (MCP
+server and CLI) sends `battery?` every 15 s on the ground; with no controller connected,
+run `keep_awake.py`, which also prints battery and temperature:
+
+    python keep_awake.py                   # 30 min max, Ctrl-C to stop
+    python keep_awake.py --minutes 60
+
+Both stop once the drone's hottest sensor reaches 85 °C (so it can sleep and cool) or it
+stops answering for a minute. A connecting controller stops `keep_awake.py` and takes over
+UDP 8889/8890; anything else holding those ports is reported as an error.
+
 ## macOS notes
 - Homebrew Python runs as `Python.app`: enable **Python** under Privacy & Security → Local Network,
   or every socket fails with "No route to host".

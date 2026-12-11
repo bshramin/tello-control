@@ -107,7 +107,9 @@ def get_state() -> dict:
     """Battery; height since takeoff; tof_cm, the downward sensor's distance to
     whatever is directly below (null when out of range); pitch/roll/yaw from
     the IMU; position (x forward / y right of the takeoff point, cm) and
-    heading relative to takeoff; steps used."""
+    heading relative to takeoff; steps used; keep_awake, on the ground: "on"
+    while the server keeps the drone from powering itself off, or why it
+    stopped (too hot, or no answer)."""
     return _drone().state()
 
 

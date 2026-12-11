@@ -13,7 +13,10 @@ import argparse
 import io
 import logging
 import math
+import os
+import signal
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -40,6 +43,9 @@ WATCHDOG_SECONDS = 30     # land if no command arrives for this long
 MAX_ROTATE_DEG = 180
 MAX_HOVER_SECONDS = 10    # hover-only demo length cap
 KEEPALIVE_SECONDS = 5     # Tello firmware self-lands after 15 s without a command
+AWAKE_QUERY_SECONDS = 15  # on the ground, query this often so the Tello stays on
+AWAKE_MAX_TEMP_C = 85     # ...until its hottest sensor reaches this; then let it sleep
+AWAKE_GIVE_UP_SECONDS = 60  # ...or until it hasn't answered for this long
 TOF_INVALID_CM = 6000     # Tello reports 6553 when the downward ToF has no reading
 TELLO_IP = "192.168.10.1"
 
@@ -67,6 +73,40 @@ def check_tello_network(ip=TELLO_IP):
         return local
     finally:
         s.close()
+
+
+def _ports_free(ports=(8889, 8890)):
+    for port in ports:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.bind(("", port))
+        except OSError:
+            return False
+        finally:
+            s.close()
+    return True
+
+
+def claim_drone_ports(timeout=3.0):
+    """Free UDP 8889/8890 (drone replies and state) for djitellopy.
+
+    keep_awake.py holds them only until a controller connects, so stop it;
+    anything else holding them is an error."""
+    import djitellopy.tello
+    if djitellopy.tello.threads_initialized or _ports_free():
+        return  # this process already owns them, or nobody does
+    found = subprocess.run(["pgrep", "-f", r"[Pp]ython.* [^ ]*keep_awake\.py"],
+                           capture_output=True, text=True).stdout.split()
+    for pid in found:
+        log.info("stopping keep_awake.py (pid %s) to take over the drone", pid)
+        os.kill(int(pid), signal.SIGTERM)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if _ports_free():
+            return
+        time.sleep(0.1)
+    raise ConnectionError("UDP ports 8889/8890 are in use by another program "
+                          "(another controller?); stop it first.")
 
 
 class SafetyError(Exception):
@@ -127,6 +167,7 @@ class SafeTello:
         else:
             log.info("on the Tello's Wi-Fi as %s", check_tello_network())
             from djitellopy import Tello
+            claim_drone_ports()
             self.drone = Tello()
         self.dry_run = dry_run
         self.flying = False
@@ -135,6 +176,9 @@ class SafeTello:
         self.heading = 0.0        # degrees clockwise from takeoff heading
         self.last_cmd = time.time()
         self._last_keepalive = 0.0
+        self._last_awake_query = time.time()
+        self._last_awake_answer = time.time()
+        self.awake_stopped = None  # why grounded keep-awake stopped, if it has
         self._lock = threading.RLock()
         self._stop = threading.Event()
         try:
@@ -158,6 +202,7 @@ class SafeTello:
 
     def _watchdog_tick(self):
         if not self.flying:
+            self._keep_awake_tick()
             return
         idle = time.time() - self.last_cmd
         if idle > WATCHDOG_SECONDS:
@@ -177,6 +222,39 @@ class SafeTello:
                     self._last_keepalive = time.time()
             finally:
                 self._lock.release()
+
+    def _keep_awake_tick(self):
+        """On the ground, query the drone now and then so it doesn't power
+        itself off while we're connected (keep_awake.py does this when no
+        controller is). Stops for good once the drone gets too hot, so it can
+        sleep and cool, or stops answering."""
+        now = time.time()
+        if (self.dry_run or self.locked_out or self.awake_stopped
+                or now - self._last_awake_query < AWAKE_QUERY_SECONDS):
+            return
+        if not self._lock.acquire(blocking=False):
+            return  # a tool call is talking to the drone; try next tick
+        try:
+            if self.flying:
+                return
+            self._last_awake_query = now
+            hot = self.drone.get_highest_temperature()
+            if hot >= AWAKE_MAX_TEMP_C:
+                self.awake_stopped = (f"drone reached {hot} C; letting it "
+                                      "sleep to cool down")
+            else:
+                try:
+                    self.drone.query_battery()
+                    self._last_awake_answer = time.time()
+                except Exception as e:
+                    log.warning("keep-awake query failed: %s", e)
+                if time.time() - self._last_awake_answer >= AWAKE_GIVE_UP_SECONDS:
+                    self.awake_stopped = (f"no answer for {AWAKE_GIVE_UP_SECONDS}"
+                                          " s; the drone is probably off")
+            if self.awake_stopped:
+                log.warning("keep-awake stopped: %s", self.awake_stopped)
+        finally:
+            self._lock.release()
 
     def _touch(self):
         self.steps += 1
@@ -225,6 +303,10 @@ class SafeTello:
                 "x_cm": round(self.x), "y_cm": round(self.y),
                 "heading_deg": round(self.heading) % 360,
                 "steps_used": self.steps, "steps_max": MAX_STEPS,
+                # Grounded only: are we stopping the drone from powering off?
+                "keep_awake": (None if self.dry_run or self.flying else
+                               f"stopped: {self.awake_stopped}"
+                               if self.awake_stopped else "on"),
             }
 
     def takeoff(self):
