@@ -110,7 +110,8 @@ def rotate(degrees: int) -> dict:
 
 
 @mcp.tool(description=(
-    f"Spin the propellers on the ground without taking off. They keep spinning "
+    f"Spin the propellers on the ground without taking off; use for 'power up "
+    f"the engines' or 'start the motors'. They keep spinning "
     f"until stop_props (or land), for at most {MAX_SPIN_SECONDS} s. Refused "
     f"while flying. Returns the drone state."))
 @_tool_errors
@@ -121,7 +122,9 @@ def spin_props() -> dict:
 @mcp.tool()
 @_tool_errors
 def stop_props() -> dict:
-    """Stop propellers started with spin_props. Returns the drone state."""
+    """Stop propellers started with spin_props; use for 'power off the engines'
+    or 'stop the motors' on the ground (in flight, use land). Returns the drone
+    state."""
     return _drone().stop_props()
 
 
